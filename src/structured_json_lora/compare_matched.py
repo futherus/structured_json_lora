@@ -4,18 +4,7 @@ from collections import defaultdict
 import json
 from pathlib import Path
 
-from .evaluate import evaluate_jsonl
-
-
-def parse_completion(completion):
-    text = completion.strip()
-    fence = chr(96) * 3
-    if text.startswith(fence) and text.endswith(fence):
-        text = text.partition("\n")[2].rpartition("\n")[0]
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        return None
+from .evaluate import evaluate_jsonl, parse_completion
 
 
 def compare(run_dir, manifest):

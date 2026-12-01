@@ -34,18 +34,40 @@ def load_base_model(cache_dir: Path, device: torch.device):
     )
 
 
-def timed_generate(model, inputs, max_new_tokens: int) -> tuple[torch.Tensor, float]:
-    torch.cuda.synchronize()
-    started = perf_counter()
+def configure_greedy_generation(model) -> None:
+    model.generation_config.do_sample = False
+    model.generation_config.temperature = None
+    model.generation_config.top_p = None
+    model.generation_config.top_k = None
+
+
+def encode_prompt(tokenizer, row, device):
+    return tokenizer.apply_chat_template(
+        prompt_messages(row["prompt"], row["schema"]),
+        add_generation_prompt=True,
+        tokenize=True,
+        return_dict=True,
+        return_tensors="pt", #WIM
+    ).to(device)
+
+
+def greedy_completion_tokens(model, inputs, max_new_tokens: int) -> torch.Tensor:
     full_sequence = model.generate(
         **inputs,
         do_sample=False, #WIM
         max_new_tokens=max_new_tokens,
         use_cache=True, #WIM
     )
+    return full_sequence[0, inputs["input_ids"].shape[-1]:] #WIM: is it answer-token masking?
+
+
+def timed_generate(model, inputs, max_new_tokens: int) -> tuple[torch.Tensor, float]:
+    torch.cuda.synchronize()
+    started = perf_counter()
+    completion = greedy_completion_tokens(model, inputs, max_new_tokens)
     torch.cuda.synchronize()
     elapsed = perf_counter() - started
-    return full_sequence[0, inputs["input_ids"].shape[-1]:], elapsed #WIM: is it answer-token masking?
+    return completion, elapsed
 
 
 @torch.inference_mode()
@@ -75,28 +97,16 @@ def run(args) -> dict:
     loaded_allocated = torch.cuda.memory_allocated(device)
     loaded_reserved = torch.cuda.memory_reserved(device)
     # Greedy generation uses these defaults without applying sampling controls.
-    model.generation_config.do_sample = False
-    model.generation_config.temperature = None
-    model.generation_config.top_p = None
-    model.generation_config.top_k = None
-
-    def encode(row):
-        return tokenizer.apply_chat_template(
-            prompt_messages(row["prompt"], row["schema"]),
-            add_generation_prompt=True,
-            tokenize=True,
-            return_dict=True,
-            return_tensors="pt", #WIM
-        ).to(device)
+    configure_greedy_generation(model)
 
     # Warm up on a separate split when timing the test set.
     warmup = load_split(args.data_dir, "train")[0]
-    timed_generate(model, encode(warmup), args.max_new_tokens)
+    timed_generate(model, encode_prompt(tokenizer, warmup, device), args.max_new_tokens)
     torch.cuda.reset_peak_memory_stats(device)
 
     predictions = []
-    for row in examples:
-        inputs = encode(row)
+    for index, row in enumerate(examples, start=1):
+        inputs = encode_prompt(tokenizer, row, device)
         measurements = []
         for repeat in range(args.repeats): #WIM: repeats?
             generated, elapsed = timed_generate(model, inputs, args.max_new_tokens)
@@ -112,6 +122,8 @@ def run(args) -> dict:
             "prompt_tokens": inputs["input_ids"].shape[-1],
             "measurements": measurements,
         })
+        if getattr(args, "progress", False):
+            print(f"{args.split} {index}/{len(examples)} · {row['id']}", flush=True)
 
     measurements = [measurement for row in predictions for measurement in row["measurements"]]
     timings = [measurement["seconds"] for measurement in measurements]
@@ -174,6 +186,7 @@ def main() -> None:
     parser.add_argument("--split", choices=("validation", "test"), default="test")
     parser.add_argument("--repeats", type=positive_int, default=3)
     parser.add_argument("--max-new-tokens", type=positive_int, default=192)
+    parser.add_argument("--progress", action="store_true", help="Print progress after each completed example")
     print(json.dumps(run(parser.parse_args()), indent=2))
 
 

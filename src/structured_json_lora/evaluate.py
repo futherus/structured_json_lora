@@ -7,6 +7,17 @@ from pathlib import Path
 from ._vendor import jsonschemabench_metrics
 
 
+def parse_completion(completion):
+    text = completion.strip()
+    fence = chr(96) * 3
+    if text.startswith(fence) and text.endswith(fence):
+        text = text.partition("\n")[2].rpartition("\n")[0]
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return None
+
+
 def score_completion(schema: dict | bool | str, raw_completion: str) -> dict[str, bool]:
     """Score an object, boolean, or serialized JSON Schema and a model completion."""
     references = [schema if isinstance(schema, str) else json.dumps(schema)]

@@ -1,0 +1,22 @@
+{
+  "natural_ids": [
+    "ext-04675",
+    "ext-01599",
+    "ext-01192",
+    "ext-05436",
+    "ext-04372",
+    "ext-00346",
+    "ext-02195",
+    "ext-00226",
+    "ext-02209",
+    "ext-03553",
+    "ext-00124",
+    "ext-00130",
+    "ext-03290",
+    "ext-03396",
+    "ext-00065",
+    "ext-00360"
+  ],
+  "withdrawn_examples": "withdrawn-values.jsonl",
+  "max_new_tokens": 192
+}

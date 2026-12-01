@@ -61,12 +61,25 @@ Full mode reads all languages from the pinned LiquidAI `train` split, validates 
 
 Add `--shortest-half` and use `--output-dir data/liquidai-half` to derive the cutoff from the median training length. The filter keeps ties at the cutoff, applies the same limit to validation, and preserves the test cases. The [half-corpus config](configs/liquidai-half-lora.toml) matches the measured 1,022-token cutoff for the pinned revision and default split.
 
-Use the English-only subset for the next training run. Its 962-token cutoff is recorded in the [English half-corpus LoRA config](configs/liquidai-half-english-lora.toml).
+The English-only subset uses a 962-token cutoff. The [rank-8 config](configs/liquidai-half-english-lora.toml) records the settings used in the first English half-corpus run.
 
 ```bash
 python -m structured_json_lora.prepare_liquidai --full --english-only --shortest-half \
     --output-dir data/liquidai-half-english
 ```
+
+## Train rank 16 and select a checkpoint by generated answers
+
+The [rank-16 config](configs/liquidai-half-english-rank16-lora.toml) keeps the first 263 successful updates at `2e-4`, then applies cosine decay toward `2e-5` on the last planned update. If mixed precision skips an update, the next attempt reuses its learning rate.
+
+```bash
+python -m structured_json_lora.train --data-dir data/liquidai-half-english \
+    --config configs/liquidai-half-english-rank16-lora.toml --eval-every 263 \
+    --generation-validation data/liquidai-half-english/generation-validation.json \
+    --output-dir runs/lora-liquidai-half-english-rank16
+```
+
+The [validation manifest](data/liquidai-half-english/generation-validation.json) fixes 16 natural English prompts, four per validation family sampled across sequence lengths. The [authored withdrawn-value slice](data/liquidai-half-english/withdrawn-values.jsonl) adds eight new documents using schemas from those same families. At every check, the trainer measures teacher-forced loss on the full validation split and writes raw greedy outputs and scores for both generation slices. `best_checkpoint.json` records the saved adapter with the highest natural exact match, breaking ties by withdrawn-field correctness, natural schema compliance, then natural strict JSON validity. An exact tie keeps the earlier adapter. The run also exports the final adapter under `adapter/`.
 
 ## Compare ordinary and targeted LoRA training
 
@@ -85,6 +98,29 @@ python -m structured_json_lora.compare_matched
 ```
 
 The preparation command expects the earlier `data/liquidai-english` subset and uses it to exclude previously inspected test sources. The comparison reports natural and challenge cases individually, including whether the targeted field matched.
+
+## Evaluate on 124 fresh English documents
+
+The [unseen manifest](data/liquidai-unseen-english/manifest.json) freezes all eligible English rows in the five published `test_unseen` families after excluding the 25 source documents used in the pilot and the 16-case comparison. The split keeps full prompts and reference answers even when the sequence exceeds 962 tokens. Its single training row is used to warm up generation.
+
+To rebuild the evaluation data in a separate directory, run `python -m structured_json_lora.prepare_unseen --output-dir data/liquidai-unseen-english-rebuilt`. To evaluate the frozen data, use the same CUDA environment and cached base checkpoint for each arm.
+
+```bash
+data_dir=data/liquidai-unseen-english
+run_dir=runs/liquidai-unseen-english
+evaluate() {
+    local arm=$1
+    shift
+    python -m structured_json_lora.generate --data-dir "$data_dir" --split test \
+        --repeats 1 --max-new-tokens 384 --progress --output-dir "$run_dir/$arm" "$@"
+}
+evaluate base
+evaluate rank8 --adapter runs/lora-liquidai-half-english/adapter
+evaluate rank16 --adapter runs/lora-liquidai-half-english-rank16/checkpoints/step-001052
+python -m structured_json_lora.compare_unseen --data-dir "$data_dir" --run-dir "$run_dir"
+```
+
+The comparison reports valid JSON, schema compliance, exact match, and token-cap hits overall and by family. It also records which documents gained or lost exact matches. The 384-token generation cap is shared across all three arms and gives the longer documents room for complete answers.
 
 ## Score saved JSON completions
 

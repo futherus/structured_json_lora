@@ -1,0 +1,14 @@
+seed = 42
+epochs = 1
+learning_rate = 0.0002
+max_sequence_length = 962
+
+[cosine_decay]
+hold_updates = 263
+min_learning_rate = 0.00002
+
+[lora]
+r = 16
+lora_alpha = 32
+lora_dropout = 0.05
+target_modules = ["q_proj", "v_proj"]

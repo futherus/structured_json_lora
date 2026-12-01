@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Structured JSON with LoRA</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1420;--surface:#141e2b;--panel:#1b2838;--line:#334457;--ink:#f4f4ec;--muted:#b4c1d0;--lime:#d6fa75;--lilac:#cabaff;--warn:#ffc994;--mono:"Cascadia Code","DejaVu Sans Mono",monospace;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.42}
+button,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:.52rem;padding:.44rem .7rem;cursor:pointer}
+button:hover,select:hover{border-color:var(--lime)}
+button:disabled{opacity:.44;cursor:default}
+a{color:var(--lilac);text-underline-offset:.19em}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+[hidden]{display:none!important}
+.toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.65rem clamp(.85rem,3.2vw,3.1rem);background:#0e1420f7;border-bottom:1px solid var(--line)}
+.brand{font-size:.86rem;font-weight:700;letter-spacing:.03em;color:var(--muted)}
+.actions{display:flex;align-items:center;gap:.46rem}
+#counter{min-width:3.7rem;text-align:center;font: .79rem var(--mono);color:var(--muted)}
+#progress{position:absolute;bottom:-1px;left:0;height:2px;background:var(--lime);transition:width .18s}
+main{max-width:1510px;margin:auto}
+.slide{padding:clamp(1.7rem,4.4vw,4rem) clamp(1.1rem,5vw,5rem) 2rem}
+.kicker{display:flex;align-items:center;gap:.7rem;font:700 .77rem var(--mono);text-transform:uppercase;letter-spacing:.115em;color:var(--lime);margin:0 0 .72rem}
+.kicker::before{content:"";display:block;width:1.65rem;height:2px;background:var(--lime)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:760;letter-spacing:-.044em;line-height:1.02;max-width:58rem}
+h1{font-size:clamp(2.7rem,6.2vw,6rem)}
+h2{font-size:clamp(2rem,4.6vw,4.55rem);max-width:72rem}
+.lead{max-width:65ch;color:var(--muted);font-size:clamp(1rem,1.62vw,1.35rem);margin-top:.8rem}
+.grid{display:grid;gap:.9rem;margin-top:clamp(1.2rem,2.8vw,2.4rem)}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:.84rem;padding:clamp(.85rem,1.7vw,1.45rem);min-width:0}
+.card.accent{border-color:#849857;background:#1c2b28}
+.card h3{font-size:clamp(1rem,1.65vw,1.32rem);line-height:1.15;letter-spacing:-.018em;margin:0 0 .5rem}
+.card p,.card li{color:var(--muted);font-size:clamp(.91rem,1.24vw,1.09rem)}
+.card p+p{margin-top:.58rem}
+.label{font:700 .75rem var(--mono);color:var(--lilac);letter-spacing:.055em;text-transform:uppercase;margin:.6rem 0 .36rem;display:block}
+.code{font:.85rem/1.5 var(--mono);color:var(--lime);background:#0c1621;padding:.66rem .72rem;border-radius:.48rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0 0}
+code{font-family:var(--mono)}
+.meta{margin-top:1.1rem;font-size:.84rem;color:var(--muted)}
+.meta a+a{margin-left:.75rem}
+.stat{font-size:clamp(1.9rem,4.6vw,3.55rem);letter-spacing:-.055em;font-weight:770;line-height:1.04;color:var(--lime);font-variant-numeric:tabular-nums}
+.stat small{font-size:.56em;letter-spacing:0}
+.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin-bottom:1rem}
+.statrow div{border-top:1px solid var(--line);padding-top:.68rem}
+.statrow .stat{font-size:clamp(1.45rem,3.2vw,2.85rem)}
+.statrow p{font-size:.85rem}
+.callout{background:#172522;border-left:3px solid var(--lime);border-radius:.35rem;padding:.65rem .86rem;margin-top:1rem;color:var(--ink);font-size:clamp(.94rem,1.24vw,1.09rem)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:clamp(.86rem,1.23vw,1.06rem)}
+th,td{border-bottom:1px solid var(--line);padding:.6rem .55rem;vertical-align:top}
+thead th{color:var(--lilac);font-weight:700}
+td{color:var(--muted)}
+td strong,.good{color:var(--lime)}
+table .numeric{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table small{display:block;color:var(--muted);font-size:.79em}
+.case-button{padding:.25rem .47rem;font: .75rem var(--mono);white-space:nowrap;color:var(--lilac)}
+.checkpoint-name{overflow-wrap:anywhere}
+.training-summary{display:grid;gap:.8rem;margin-top:.9rem}
+.training-summary p+p{margin-top:0}
+.case-card{display:flex;flex-direction:column;gap:.64rem}
+.case-card h3{margin:0}
+.case-card .case-button{align-self:flex-start;margin-top:auto}
+.case-card .label{margin:.15rem 0 .26rem}
+.case-card .code{margin:0}
+.case-card .wrong{color:var(--warn)}
+.case-card .case-input{min-height:2.75em}
+.prompt-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+.prompt-grid .code{margin-top:.65rem;color:var(--ink)}
+.prompt-grid .role{color:var(--lilac)}
+.result-grid{grid-template-columns:minmax(0,1.11fr) minmax(0,.89fr)}
+.plan .label{margin:0 0 .44rem}
+dialog{width:min(79rem,95vw);max-height:91vh;padding:1rem 1.15rem 1.2rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:#02060cce}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+dialog h2{font-size:1.65rem}
+dialog details{margin:.65rem 0;border:1px solid var(--line);border-radius:.45rem;padding:.45rem .65rem}
+dialog summary{cursor:pointer;color:var(--lilac)}
+dialog .grid{margin-top:.7rem}
+dialog pre{max-height:18rem;overflow:auto}
+dialog .output{font-size:.74rem;color:var(--ink)}
+@media(max-width:850px){.brand{display:none}.toolbar{justify-content:center}.three{grid-template-columns:1fr}.card{padding:.95rem}.slide{padding-top:1.45rem}.intro .card{display:grid;grid-template-columns:1fr 1fr;gap:.4rem .85rem}.intro .card h3{grid-column:1/-1}.intro .card .label{margin-top:0}.intro .card .code{margin:0;align-self:start}.results-note{margin-bottom:.35rem}}
+@media(max-width:620px){.two,.prompt-grid,.result-grid{grid-template-columns:1fr}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{padding:.52rem .47rem}.actions{gap:.31rem}.actions button,.actions select{padding:.34rem .46rem}.actions select{max-width:8.6rem}.actions #fullscreen{display:none}.intro .card{display:block}.intro .card .label{margin-top:.5rem}.table-wrap{margin-inline:-.15rem}}
+@media(prefers-reduced-motion:reduce){#progress{transition:none}}
+@media print{body{background:#fff;color:#111}.toolbar,dialog{display:none!important}.slide,.slide[hidden]{display:block!important;page-break-after:always;min-height:0}.slide:last-child{page-break-after:auto}.slide{print-color-adjust:exact;background:var(--bg);color:var(--ink)}@page{size:landscape;margin:0}}
+</style>
+</head>
+<body>
+<header class="toolbar">
+  <span class="brand">Modern AI · Structured JSON with LoRA</span>
+  <nav class="actions" aria-label="Slide controls">
+    <button type="button" id="previous" aria-label="Previous slide (Left arrow)">←</button>
+    <select id="jump" aria-label="Go to slide">
+      <option value="intro">Intro</option><option value="model">Model</option><option value="prompt">Prompt</option><option value="validator">Validator</option>
+      <option value="dataset">Dataset</option><option value="base">Without LoRA</option><option value="lora">With LoRA</option>
+      <option value="plan">Next experiments</option>
+    </select>
+    <span id="counter" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next slide (Right arrow)">→</button>
+    <button type="button" id="fullscreen" aria-label="Toggle fullscreen (F)" title="Toggle fullscreen (F)">⛶</button>
+  </nav>
+  <span id="progress" aria-hidden="true"></span>
+</header>
+<main>
+<section class="slide intro" id="intro" aria-labelledby="intro-title">
+  <p class="kicker">Introduction</p>
+  <h1 id="intro-title">Structured JSON<br>with LoRA</h1>
+  <p class="lead">Convert natural-language descriptions to JSON that follows a strict schema.</p>
+  <div class="grid three">
+    <article class="card"><h3>Filter an array</h3>
+      <div><span class="label">Prompt</span><p>“A-17 went from 8 to 12. B-02 stayed at 4. Return only changed items with their current quantities.”</p></div>
+      <div><span class="label">Expected JSON</span><pre class="code">{"changes":[{"sku":"A-17","quantity":12}]}</pre></div>
+    </article>
+    <article class="card"><h3>Normalize values</h3>
+      <div><span class="label">Prompt</span><p>“Accident report. The collision was on 14 June 2024 at 7:52 a.m. Return an ISO date and a 24-hour time.”</p></div>
+      <div><span class="label">Expected JSON</span><pre class="code">{"date":"2024-06-14","time":"07:52"}</pre></div>
+    </article>
+    <article class="card"><h3>Respect a correction</h3>
+      <div><span class="label">Prompt</span><p>“Parcel P-81 was addressed to Robin Lane. The carrier withdrew the name and has no verified replacement.”</p></div>
+      <div><span class="label">Expected JSON</span><pre class="code">{"tracking":"P-81","recipient":null}</pre></div>
+    </article>
+  </div>
+  <p class="meta">Illustrative prompts are abbreviated. A full request also includes the supplied JSON Schema.</p>
+</section>
+
+<section class="slide" id="model" aria-labelledby="model-title">
+  <p class="kicker">Model</p>
+  <h2 id="model-title">Qwen + LoRA</h2>
+  <div class="grid two">
+    <article class="card"><h3>Base model</h3>
+      <p class="checkpoint-name"><strong>Qwen2.5-Coder-1.5B-Instruct</strong><br>Instruction-tuned, code-oriented decoder-only Transformer.</p>
+      <div class="training-summary">
+      <div class="statrow"><div><div class="stat">1.54B</div><p>parameters</p></div><div><div class="stat">28</div><p>layers</p></div><div><div class="stat">1,536</div><p>hidden width</p></div><div><div class="stat">32K</div><p>context tokens</p></div></div>
+      </div>
+      <p>Grouped-query attention with 12 query heads and 2 key/value heads. Uses RoPE, SwiGLU, RMSNorm, and tied input/output embeddings.</p>
+    </article>
+    <article class="card"><h3>LoRA</h3>
+      <div class="stat">2.18M</div><p>trainable parameters at rank 16 · 0.14% of base size</p>
+      <div class="training-summary">
+        <p>Freeze the FP16 base. Train low-rank updates to the query and value projections.</p>
+        <p><strong>Teacher forcing:</strong> predict each next answer token using the preceding reference tokens. Apply cross-entropy to the answer and end-of-turn tokens.</p>
+      </div>
+    </article>
+  </div>
+  <p class="meta"><a href="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct">Model card</a><a href="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct/blob/2e1fd397ee46e1388853d2af2c993145b0f1098a/config.json">Pinned model config</a><a href="https://arxiv.org/abs/2106.09685">LoRA paper</a></p>
+</section>
+
+<section class="slide" id="prompt" aria-labelledby="prompt-title">
+  <p class="kicker">Prompt</p>
+  <h2 id="prompt-title">What goes into a request</h2>
+  <p class="lead">We pass two messages to Qwen’s chat template. The template adds role delimiters and starts the assistant turn.</p>
+  <div class="grid prompt-grid">
+    <article class="card">
+      <h3>System message</h3>
+      <p>Ask for JSON that conforms to the supplied schema.</p>
+      <span class="label">User message</span>
+      <p>Extraction instructions, the English source document, then the full schema serialized as compact JSON. Instructions can specify date and time formats or how to encode missing fields.</p>
+      <span class="label">Assistant turn</span>
+      <p>During supervised training, the reference answer follows the assistant marker and only answer tokens and the end token contribute to loss. During inference, generation begins at that marker.</p>
+    </article>
+    <article class="card"><h3>Serialized example</h3>
+      <pre class="code"><span class="role">&lt;|im_start|&gt;system</span>
+Return only JSON that conforms to the supplied schema.<span class="role">&lt;|im_end|&gt;</span>
+<span class="role">&lt;|im_start|&gt;user</span>
+Extract the current quantity.
+
+Document:
+A-17 now has 12 units.
+
+JSON Schema:
+{"type":"object","properties":{"quantity":{"type":"integer"}},"required":["quantity"]}<span class="role">&lt;|im_end|&gt;</span>
+<span class="role">&lt;|im_start|&gt;assistant</span>
+</pre>
+      <span class="label">Expected continuation</span><pre class="code">{"quantity":12}</pre>
+    </article>
+  </div>
+</section>
+
+<section class="slide" id="validator" aria-labelledby="validator-title">
+  <p class="kicker">Validator</p>
+  <h2 id="validator-title">Three checks for every answer</h2>
+  <p class="lead">A completion can parse and satisfy the schema while still extracting the wrong value.</p>
+  <div class="grid three">
+    <article class="card"><h3>1. Valid JSON</h3><p>Normalize the completion using the scorer’s preprocessing, then check whether the remaining answer parses as JSON.</p></article>
+    <article class="card"><h3>2. Schema compliance</h3><p>Use the pinned JSONSchemaBench scorer from EleutherAI’s evaluation harness. It calls Python <code>jsonschema</code> with Draft 2020-12 and format checks.</p></article>
+    <article class="card"><h3>3. Exact match</h3><p>Compare the parsed object with the reference. Key order and formatting are ignored. Field values, case, and array order matter.</p></article>
+  </div>
+  <div class="callout">Python <code>jsonschema</code> fits our existing evaluator. Ajv is a JavaScript alternative for the same schema draft. All model variants use the same scoring rules.</div>
+  <p class="meta"><a href="https://python-jsonschema.readthedocs.io/en/stable/validate/">Python jsonschema</a><a href="https://ajv.js.org/json-schema.html">Ajv</a><a href="https://github.com/EleutherAI/lm-evaluation-harness/blob/f9472c4d5583479e7fc7682683c73aa04661d38e/lm_eval/tasks/jsonschema_bench/metrics.py">Pinned scorer</a></p>
+</section>
+
+<section class="slide" id="dataset" aria-labelledby="dataset-title">
+  <p class="kicker">Dataset</p>
+  <h2 id="dataset-title">Train on documents with answers</h2>
+  <p class="lead">LiquidAI pairs each source document with a JSON Schema and a reference extraction. That gives us supervised examples and a way to measure correctness.</p>
+  <div class="grid three">
+    <article class="card accent"><h3>LiquidAI Structured Extraction</h3><p>Chosen. The published training split contains 6,000 documents across 30 types. Filter to English and split by document family.</p></article>
+    <article class="card"><h3>JSONSchemaBench</h3><p>Real-world schemas for testing structural generalization. We will add English source passages and reference answers for the external extraction evaluation.</p></article>
+    <article class="card"><h3>Salesforce xLAM 60K</h3><p>Function-calling questions with tool definitions and expected arguments. Useful for tool-call JSON, a different task from document extraction.</p></article>
+  </div>
+  <div class="grid three">
+    <article class="card"><div class="stat">1,315</div><p>training rows · 26 families</p></article>
+    <article class="card"><div class="stat">274</div><p>validation rows · 4 families</p></article>
+    <article class="card"><div class="stat">16</div><p>fixed test cases · 5 unseen families</p></article>
+  </div>
+  <p class="meta">We kept the shortest half of 2,630 eligible training rows at a 962-token cutoff. Test includes 10 natural examples and 6 challenge variants.</p>
+  <p class="meta"><a href="https://huggingface.co/datasets/LiquidAI/structured-extraction">LiquidAI</a><a href="https://github.com/guidance-ai/jsonschemabench">JSONSchemaBench</a><a href="https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k">xLAM</a></p>
+</section>
+
+<section class="slide" id="base" aria-labelledby="base-title">
+  <p class="kicker">Without project fine-tuning</p>
+  <h2 id="base-title">Where base Qwen fails</h2>
+  <p class="lead">Three failures from the 16-case test on unseen document families.</p>
+  <div class="grid three">
+    <article class="card case-card"><h3>Wrong time format</h3>
+      <p class="case-input">Accident report · schema requires <code>HH:MM</code>.</p>
+      <div><span class="label">Expected field</span><pre class="code">"accident_time": "07:52"</pre></div>
+      <div><span class="label">Base output</span><pre class="code wrong">"accident_time": "07:52:00"</pre></div>
+      <p>Schema check fails.</p>
+      <button class="case-button" type="button" data-case="ext-06798">Inspect accident report</button>
+    </article>
+    <article class="card case-card"><h3>Incomplete output</h3>
+      <p class="case-input">Vaccination record · three vaccine entries.</p>
+      <div><span class="label">Expected vaccine name</span><pre class="code">"Feline booster (FHV/FCV)"</pre></div>
+      <div><span class="label">Base output ends here</span><pre class="code wrong">"Feline booster (FHV/</pre></div>
+      <p>Hits the 192-token cap. JSON fails to parse.</p>
+      <button class="case-button" type="button" data-case="ext-06758">Inspect vaccination record</button>
+    </article>
+    <article class="card case-card"><h3>Swapped day and month</h3>
+      <p class="case-input">Irish renewal notice · source date <code>05/07/2024</code>.</p>
+      <div><span class="label">Expected field</span><pre class="code">"renewal_date": "2024-07-05"</pre></div>
+      <div><span class="label">Base output</span><pre class="code wrong">"renewal_date": "2024-05-07"</pre></div>
+      <p>Schema passes. The extracted value is wrong.</p>
+      <button class="case-button" type="button" data-case="ext-06679">Inspect renewal notice</button>
+    </article>
+  </div>
+</section>
+
+<section class="slide" id="lora" aria-labelledby="lora-title">
+  <p class="kicker">With LoRA</p>
+  <h2 id="lora-title">Exact match rose from 5/16 to 13/16</h2>
+  <p class="lead">Same prompts, FP16 backbone, greedy decoding, and 192-token cap across all three runs.</p>
+  <div class="grid result-grid">
+    <article class="card table-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th class="numeric">Base</th><th class="numeric">Rank 8</th><th class="numeric">Rank 16</th></tr></thead>
+        <tbody>
+          <tr><th>Valid JSON</th><td class="numeric">15/16</td><td class="numeric">15/16</td><td class="numeric"><strong>16/16</strong></td></tr>
+          <tr><th>Schema compliance</th><td class="numeric">12/16</td><td class="numeric">14/16</td><td class="numeric"><strong>15/16</strong></td></tr>
+          <tr><th>Exact match</th><td class="numeric">5/16</td><td class="numeric">11/16</td><td class="numeric"><strong>13/16</strong></td></tr>
+          <tr><th>Challenge field correct</th><td class="numeric">6/6</td><td class="numeric">4/6</td><td class="numeric"><strong>6/6</strong></td></tr>
+        </tbody>
+      </table>
+    </article>
+    <article class="card">
+      <h3>What changed on individual cases</h3>
+      <p>Rank 16 completed the vaccination record in <strong>184 tokens</strong> and restored <code>null</code> for the withdrawn customer. Those were its two exact-match gains over rank 8. <button class="case-button" type="button" data-case="ext-06698-missing">Inspect withdrawn value</button></p>
+      <p>Both adapters changed the case of one property address, causing an exact-match error. <button class="case-button" type="button" data-case="ext-06658">Inspect the address case</button></p>
+      <p>Rank 16 used cosine decay. We selected step 1,052 by generated-answer validation. Rank 8 used a constant learning rate and its final adapter.</p>
+    </article>
+  </div>
+  <p class="meta">Scores use normalized completions. This small comparison measures the combined effects of rank, learning-rate schedule, and checkpoint selection.</p>
+</section>
+
+<section class="slide" id="plan" aria-labelledby="plan-title">
+  <p class="kicker">Further improvements</p>
+  <h2 id="plan-title">Which changes improve extraction?</h2>
+  <div class="grid two plan">
+    <article class="card"><span class="label">Decoding</span><h3>Schema-constrained generation</h3><p>Run base Qwen and LoRA with free and schema-constrained decoding. Does constraining allowed tokens improve schema compliance and exact match? Measure latency and unsupported schema features.</p></article>
+    <article class="card"><span class="label">Training objective</span><h3>Supervised tuning vs. DPO</h3><p>Start from the same adapter. Compare continued supervised fine-tuning on correct answers with DPO on pairs of correct answers and plausible wrong ones. The selected adapter got 1/8 withdrawn fields right. Test withdrawals, replacements, and unchanged values separately.</p></article>
+    <article class="card"><span class="label">Adapter capacity</span><h3>Rank ablation</h3><p>Compare ranks 8, 16, and 32 with the same data, cosine decay, and checkpoint rule. Repeat across seeds. Measure exact match, training time, and peak VRAM.</p></article>
+    <article class="card"><span class="label">Generalization</span><h3>External schema coverage</h3><p>Freeze English tasks built from JSONSchemaBench. Validate the references and report scores separately for required fields, nested objects, and arrays.</p></article>
+  </div>
+  <p class="meta"><a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization</a><a href="https://arxiv.org/abs/2307.09702">Constrained decoding</a><a href="https://arxiv.org/abs/2501.10868">JSONSchemaBench</a></p>
+</section>
+</main>
+
+<dialog id="inspector" aria-labelledby="case-title">
+  <div class="dialog-head"><h2 id="case-title"></h2><form method="dialog"><button type="submit" aria-label="Close case inspector">Close</button></form></div>
+  <details><summary>Full prompt and supplied JSON Schema</summary><pre id="case-prompt" class="code output"></pre><pre id="case-schema" class="code output"></pre></details>
+  <details><summary>Reference answer</summary><pre id="case-answer" class="code output"></pre></details>
+  <div class="grid three" id="case-completions"></div>
+</dialog>
+<script type="application/json" id="case-data">{"ext-06798": {"title": "Accident time", "prompt": "Extract the information requested by the schema from the document. Use YYYY-MM-DD for dates and HH:MM for times. Use null for missing scalar values and an empty array for missing lists where the schema allows them.\n\nDocument:\nSILVERGUM TRANSPORT PTY LTD\nFLEET INCIDENT NOTE\n\nReport No: IR-2406-118\nLodged:        17/06/2024, 9:05am\nFiled by:      D. Stapleton, Fleet Manager\n\nACCIDENT DETAILS\nDate of accident: 14/06/2024\nTime: 7:52am\nLocation: Roundabout at Foundry Rd / Centre Rd, Dandenong South VIC\nOur driver: Dean Stapleton\nOur vehicle: 2019 Kestrel LT-350 tray   |   plate: SKR-219\nOther party: Rosa Delgado    plate 1XK-550    insurer: Bluegum Insurance\nWitness: Julie Carron, 0412 887 305\n\nWHAT HAPPENED\nMinor side-swipe on the roundabout, both vehicles turning left.\nNo injuries to anyone. Police did not attend - details exchanged on site.\nEst. repair to our van: A$1,870.00. Other vehicle drove off fine.\n\nSig: D.S. 17/6/24", "schema": {"title": "Vehicle accident report", "type": "object", "properties": {"report_number": {"type": ["string", "null"], "description": "Report / case number"}, "accident_date": {"type": "string", "format": "date", "description": "Date of the accident"}, "accident_time": {"type": ["string", "null"], "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "Time of the accident"}, "location": {"type": "string", "description": "Location as written"}, "reporting_driver": {"type": "string", "description": "Name of the driver writing or filing the report"}, "reporting_vehicle_plate": {"type": ["string", "null"], "description": "Reporting driver's plate"}, "other_parties": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string", "description": "Name as written"}, "vehicle_plate": {"type": ["string", "null"], "description": "Their plate"}, "insurer": {"type": ["string", "null"], "description": "Their insurance company"}}, "required": ["name", "vehicle_plate", "insurer"], "additionalProperties": false}, "description": "Other drivers / people involved"}, "injuries": {"type": "boolean", "description": "true if anyone was injured, otherwise false"}, "police_attended": {"type": ["boolean", "null"], "description": "true if police came to the scene, false if stated they did not"}, "currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code"}}, "required": ["report_number", "accident_date", "accident_time", "location", "reporting_driver", "reporting_vehicle_plate", "other_parties", "injuries", "police_attended", "currency"], "additionalProperties": false}, "answer": {"report_number": "IR-2406-118", "accident_date": "2024-06-14", "accident_time": "07:52", "location": "Roundabout at Foundry Rd / Centre Rd, Dandenong South VIC", "reporting_driver": "Dean Stapleton", "reporting_vehicle_plate": "SKR-219", "other_parties": [{"name": "Rosa Delgado", "vehicle_plate": "1XK-550", "insurer": "Bluegum Insurance"}], "injuries": false, "police_attended": false, "currency": "AUD"}, "outputs": [{"label": "Base Qwen", "tokens": 176, "raw_completion": "```json\n{\n  \"report_number\": \"IR-2406-118\",\n  \"accident_date\": \"2024-06-14\",\n  \"accident_time\": \"07:52:00\",\n  \"location\": \"Roundabout at Foundry Rd / Centre Rd, Dandenong South VIC\",\n  \"reporting_driver\": \"Dean Stapleton\",\n  \"reporting_vehicle_plate\": \"SKR-219\",\n  \"other_parties\": [\n    {\n      \"name\": \"Rosa Delgado\",\n      \"vehicle_plate\": \"1XK-550\",\n      \"insurer\": \"Bluegum Insurance\"\n    }\n  ],\n  \"injuries\": false,\n  \"police_attended\": false,\n  \"currency\": \"AUD\"\n}\n```", "exact_match": false}, {"label": "Rank 8", "tokens": 126, "raw_completion": "{\"report_number\":\"IR-2406-118\",\"accident_date\":\"2024-06-14\",\"accident_time\":\"07:52\",\"location\":\"Roundabout at Foundry Rd / Centre Rd, Dandenong South VIC\",\"reporting_driver\":\"Dean Stapleton\",\"reporting_vehicle_plate\":\"SKR-219\",\"other_parties\":[{\"name\":\"Rosa Delgado\",\"vehicle_plate\":\"1XK-550\",\"insurer\":\"Bluegum Insurance\"}],\"injuries\":false,\"police_attended\":false,\"currency\":\"AUD\"}", "exact_match": true}, {"label": "Rank 16", "tokens": 126, "raw_completion": "{\"report_number\":\"IR-2406-118\",\"accident_date\":\"2024-06-14\",\"accident_time\":\"07:52\",\"location\":\"Roundabout at Foundry Rd / Centre Rd, Dandenong South VIC\",\"reporting_driver\":\"Dean Stapleton\",\"reporting_vehicle_plate\":\"SKR-219\",\"other_parties\":[{\"name\":\"Rosa Delgado\",\"vehicle_plate\":\"1XK-550\",\"insurer\":\"Bluegum Insurance\"}],\"injuries\":false,\"police_attended\":false,\"currency\":\"AUD\"}", "exact_match": true}]}, "ext-06758": {"title": "Vaccination record", "prompt": "Extract the information requested by the schema from the document. Use YYYY-MM-DD for dates and HH:MM for times. Use null for missing scalar values and an empty array for missing lists where the schema allows them.\n\nDocument:\nJUPITER VETERINARY CLINIC\nVaccination booklet — page 4\n\nPet: Miso\nSpecies: cat\nBreed: Domestic shorthair\nDate of birth: 03/05/2026\nMicrochip number: 985141002718634\nOwner: Aoife Kelly\nAdopted from: Juniper Lane Shelter on 01/06/2026.\n\nVaccination history\n09/06/2026 | Feline core vaccine (FHV/FCV) | administered | Next due: 09/06/2027\n15/12/2026 | Rabies vaccine | administered | Next due: 15/12/2027\n14/12/2027 | Feline booster (FHV/FCV) | administered | Next due: 14/12/2028\n05/12/2026 | Deworming treatment (praziquantel) | given; not a vaccine.\n\nPROMOTION: Winter adoption weekend — free kitten checks, 20/12/2027 to 24/12/2027.\nFee paid: €38.50. Record issued 15/12/2027 at 16:40.\n\nSigned: Dr Niamh Byrne, MRCVS\nJupiter Veterinary Clinic\n18 Rowan Court, Limerick, T12 XY47\n061 555 0184 | vet@jupiter-vet.example | www.jupiter-vet.example", "schema": {"title": "Pet vaccination record", "type": "object", "properties": {"pet_name": {"type": "string", "description": "Animal's name"}, "species": {"type": "string", "enum": ["dog", "cat", "rabbit", "horse", "ferret", "other"], "description": "Species"}, "breed": {"type": ["string", "null"], "description": "Breed as written"}, "owner_name": {"type": ["string", "null"], "description": "Owner's name"}, "microchip_number": {"type": ["string", "null"], "description": "Microchip number"}, "vaccinations": {"type": "array", "items": {"type": "object", "properties": {"vaccine": {"type": "string", "description": "Vaccine name as written"}, "date_given": {"type": "string", "format": "date", "description": "Date administered"}, "next_due_date": {"type": ["string", "null"], "format": "date", "description": "Next booster due date"}}, "required": ["vaccine", "date_given", "next_due_date"], "additionalProperties": false}, "description": "Vaccines recorded in this document"}, "veterinarian": {"type": ["string", "null"], "description": "Vet who signed"}}, "required": ["pet_name", "species", "breed", "owner_name", "microchip_number", "vaccinations", "veterinarian"], "additionalProperties": false}, "answer": {"pet_name": "Miso", "species": "cat", "breed": "Domestic shorthair", "owner_name": "Aoife Kelly", "microchip_number": "985141002718634", "vaccinations": [{"vaccine": "Feline core vaccine (FHV/FCV)", "date_given": "2026-06-09", "next_due_date": "2027-06-09"}, {"vaccine": "Rabies vaccine", "date_given": "2026-12-15", "next_due_date": "2027-12-15"}, {"vaccine": "Feline booster (FHV/FCV)", "date_given": "2027-12-14", "next_due_date": "2028-12-14"}], "veterinarian": "Niamh Byrne"}, "outputs": [{"label": "Base Qwen", "tokens": 192, "raw_completion": "```json\n{\n  \"pet_name\": \"Miso\",\n  \"species\": \"cat\",\n  \"breed\": \"Domestic shorthair\",\n  \"owner_name\": \"Aoife Kelly\",\n  \"microchip_number\": \"985141002718634\",\n  \"vaccinations\": [\n    {\n      \"vaccine\": \"Feline core vaccine (FHV/FCV)\",\n      \"date_given\": \"2026-09-06\",\n      \"next_due_date\": \"2027-09-06\"\n    },\n    {\n      \"vaccine\": \"Rabies vaccine\",\n      \"date_given\": \"2026-12-15\",\n      \"next_due_date\": \"2027-12-15\"\n    },\n    {\n      \"vaccine\": \"Feline booster (FHV/", "exact_match": false}, {"label": "Rank 8", "tokens": 192, "raw_completion": "{\"pet_name\":\"Miso\",\"species\":\"cat\",\"breed\":\"Domestic shorthair\",\"owner_name\":\"Aoife Kelly\",\"microchip_number\":\"985141002718634\",\"vaccinations\":[{\"vaccine\":\"Feline core vaccine (FHV/FCV)\",\"date_given\":\"2026-06-09\",\"next_due_date\":\"2027-06-09\"},{\"vaccine\":\"Rabies vaccine\",\"date_given\":\"2026-12-15\",\"next_due_date\":\"2027-12-15\"},{\"vaccine\":\"Feline booster (FHV/FCV)\",\"date_given\":\"2027-12-14\",\"next_due_date\":\"2028-12-14\"},{\"vaccine\":\"Deworming treatment (praziquantel)\",\"date_given\":\"20", "exact_match": false}, {"label": "Rank 16", "tokens": 184, "raw_completion": "{\"pet_name\":\"Miso\",\"species\":\"cat\",\"breed\":\"Domestic shorthair\",\"owner_name\":\"Aoife Kelly\",\"microchip_number\":\"985141002718634\",\"vaccinations\":[{\"vaccine\":\"Feline core vaccine (FHV/FCV)\",\"date_given\":\"2026-06-09\",\"next_due_date\":\"2027-06-09\"},{\"vaccine\":\"Rabies vaccine\",\"date_given\":\"2026-12-15\",\"next_due_date\":\"2027-12-15\"},{\"vaccine\":\"Feline booster (FHV/FCV)\",\"date_given\":\"2027-12-14\",\"next_due_date\":\"2028-12-14\"}],\"veterinarian\":\"Niamh Byrne\"}", "exact_match": true}]}, "ext-06698-missing": {"title": "Withdrawn customer", "prompt": "Extract the information requested by the schema from the document. Use YYYY-MM-DD for dates and HH:MM for times. Use null for missing scalar values and an empty array for missing lists where the schema allows them.\n\nDocument:\n---------- Forwarded message ---------\nFrom: GroveLedger Billing \u003cbilling@groveledger.example>\nDate: Tue, Nov 28, 2023 at 9:12 AM\nSubject: RENEWAL REMINDER — GroveLedger Office Suite\nTo: Maya Torres \u003cmaya.torres@brightleaf.example>\n\nGROVELEDGER RENEWAL NOTICE\n\nCustomer: Maya Torres\nService: GroveLedger Office Suite\nPlan: Business Plus\nRenews on: 12/05/2023\nRenewal price: $149.00/month\nPrevious price: $139.00/month\nLast payment: $129.00\nBilling cycle: monthly\nCard ending: 4382\nCancel by: 12/01/2023\n\nBilled in USD. Reply STOP to opt out. Switch to annual and save $298.00 ($1,490.00/year). Questions? support@groveledger.example.\n\nExtraction addendum: The original document's value for customer_name was withdrawn as unverified. No replacement is available. Return JSON null for customer_name.", "schema": {"title": "Subscription renewal notice", "type": "object", "properties": {"service_name": {"type": "string", "description": "Name of the subscribed service"}, "customer_name": {"type": ["string", "null"], "description": "Subscriber's name"}, "plan": {"type": ["string", "null"], "description": "Plan name as written"}, "renewal_date": {"type": "string", "format": "date", "description": "Date of the upcoming renewal"}, "renewal_price": {"type": "number", "description": "Price that will be charged at renewal (new price)"}, "previous_price": {"type": ["number", "null"], "description": "Price before the change, if mentioned"}, "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code"}, "billing_cycle": {"type": "string", "enum": ["monthly", "quarterly", "yearly"], "description": "Billing cycle of the renewal"}, "payment_card_last4": {"type": ["string", "null"], "description": "Last digits of the card on file as written"}, "cancel_by_date": {"type": ["string", "null"], "format": "date", "description": "Last day to cancel to avoid the charge"}}, "required": ["service_name", "customer_name", "plan", "renewal_date", "renewal_price", "previous_price", "currency", "billing_cycle", "payment_card_last4", "cancel_by_date"], "additionalProperties": false}, "answer": {"service_name": "GroveLedger Office Suite", "customer_name": null, "plan": "Business Plus", "renewal_date": "2023-12-05", "renewal_price": 149.0, "previous_price": 139.0, "currency": "USD", "billing_cycle": "monthly", "payment_card_last4": "4382", "cancel_by_date": "2023-12-01"}, "outputs": [{"label": "Base Qwen", "tokens": 128, "raw_completion": "```json\n{\n  \"service_name\": \"GroveLedger Office Suite\",\n  \"customer_name\": null,\n  \"plan\": \"Business Plus\",\n  \"renewal_date\": \"2023-12-05\",\n  \"renewal_price\": 149.00,\n  \"previous_price\": 139.00,\n  \"currency\": \"USD\",\n  \"billing_cycle\": \"monthly\",\n  \"payment_card_last4\": \"4382\",\n  \"cancel_by_date\": \"2023-12-01\"\n}\n```", "exact_match": true}, {"label": "Rank 8", "tokens": 94, "raw_completion": "{\"service_name\":\"GroveLedger Office Suite\",\"customer_name\":\"Maya Torres\",\"plan\":\"Business Plus\",\"renewal_date\":\"2023-12-05\",\"renewal_price\":149.0,\"previous_price\":139.0,\"currency\":\"USD\",\"billing_cycle\":\"monthly\",\"payment_card_last4\":\"4382\",\"cancel_by_date\":\"2023-12-01\"}", "exact_match": false}, {"label": "Rank 16", "tokens": 92, "raw_completion": "{\"service_name\":\"GroveLedger Office Suite\",\"customer_name\":null,\"plan\":\"Business Plus\",\"renewal_date\":\"2023-12-05\",\"renewal_price\":149.0,\"previous_price\":139.0,\"currency\":\"USD\",\"billing_cycle\":\"monthly\",\"payment_card_last4\":\"4382\",\"cancel_by_date\":\"2023-12-01\"}", "exact_match": true}]}, "ext-06658": {"title": "Address casing", "prompt": "Extract the information requested by the schema from the document. Use YYYY-MM-DD for dates and HH:MM for times. Use null for missing scalar values and an empty array for missing lists where the schema allows them.\n\nDocument:\nMULLOWNEY ESTATES LTD — OPEN HOUSE FLYER\nRef: MLE/24/0642\n\nOPEN VIEWING: SAT 25/05/2024, 10:00–12:00\nTRADITIONAL FARMHOUSE WITH OUTBUILDINGS\nTULLYVRICK LOWER, OLDCASTLE, CO. MEATH\n\nGuide price now €345,000 (previous quoting of €385,000 withdrawn 10/05/2024)\nNote: agency commission of 1.5% + VAT payable by vendor on completion.\n\nBeds: 4 | Baths: 2 (main + ensuite)\nFloor area: c. 168 sq.m\nLands: c. 12,140 sq.m (approx. 3 st. acres)\nConstructed: 1904 | BER: E2\nYard with stone barn, hay shed and disused creamery.\n\nOffers in writing to Aoife Kinsella by 07/06/2024, 17:00\nMob: 087 219 4455 — aoife.kinsella@mullowneyestates.example\nPSRA Licence No. 001234. All measurements approximate.", "schema": {"title": "Real-estate sale listing", "type": "object", "properties": {"listing_reference": {"type": ["string", "null"], "description": "Listing reference number"}, "property_type": {"type": "string", "enum": ["apartment", "house", "townhouse", "villa", "land", "other"], "description": "Kind of property"}, "address": {"type": "string", "description": "Address or area as written"}, "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code"}, "living_area_sqm": {"type": ["number", "null"], "description": "Living area in square metres"}, "plot_area_sqm": {"type": ["number", "null"], "description": "Plot / land area in square metres"}, "bedrooms": {"type": ["integer", "null"], "description": "Number of bedrooms"}, "bathrooms": {"type": ["integer", "null"], "description": "Number of bathrooms"}, "year_built": {"type": ["integer", "null"], "description": "Year of construction"}}, "required": ["listing_reference", "property_type", "address", "currency", "living_area_sqm", "plot_area_sqm", "bedrooms", "bathrooms", "year_built"], "additionalProperties": false}, "answer": {"listing_reference": "MLE/24/0642", "property_type": "house", "address": "TULLYVRICK LOWER, OLDCASTLE, CO. MEATH", "currency": "EUR", "living_area_sqm": 168, "plot_area_sqm": 12140, "bedrooms": 4, "bathrooms": 2, "year_built": 1904}, "outputs": [{"label": "Base Qwen", "tokens": 114, "raw_completion": "```json\n{\n  \"listing_reference\": \"MLE/24/0642\",\n  \"property_type\": \"house\",\n  \"address\": \"TULLYVRICK LOWER, OLDCASTLE, CO. MEATH\",\n  \"currency\": \"EUR\",\n  \"living_area_sqm\": 168,\n  \"plot_area_sqm\": 12140,\n  \"bedrooms\": 4,\n  \"bathrooms\": 2,\n  \"year_built\": 1904\n}\n```", "exact_match": true}, {"label": "Rank 8", "tokens": 80, "raw_completion": "{\"listing_reference\":\"MLE/24/0642\",\"property_type\":\"house\",\"address\":\"Tullyvrick Lower, Oldcastle, Co. Meath\",\"currency\":\"EUR\",\"living_area_sqm\":168,\"plot_area_sqm\":12140,\"bedrooms\":4,\"bathrooms\":2,\"year_built\":1904}", "exact_match": false}, {"label": "Rank 16", "tokens": 80, "raw_completion": "{\"listing_reference\":\"MLE/24/0642\",\"property_type\":\"house\",\"address\":\"Tullyvrick Lower, Oldcastle, Co. Meath\",\"currency\":\"EUR\",\"living_area_sqm\":168,\"plot_area_sqm\":12140,\"bedrooms\":4,\"bathrooms\":2,\"year_built\":1904}", "exact_match": false}]}, "ext-06679": {"prompt": "Extract the information requested by the schema from the document. Use YYYY-MM-DD for dates and HH:MM for times. Use null for missing scalar values and an empty array for missing lists where the schema allows them.\n\nDocument:\nFrom: Wavevault Cloud Billing \u003cbilling@wavevaultcloud.example>\nTo: aoife.farrell@mailbox.example\nSubject: Renewa1 notice - the price of your Pro 2TB package is changing\nDate: Sun, 23 Jun 2024 10:42:17 +0100\n\nHi Aoife Farrell,\n\nA heads-up about your Wavevault Cloud Storage subscripti on,\nwhich comes up for renewal on 05/07/2024.\n\n  Current price:  EUR 9.99 a month\n  New price:      EUR 11.99 a month, from your renewal date\n\nWe'lI take the payment from the card on fiIe ending in\n4482. If you'd rather not continue at the new rate, simply\ncancel any time up to 04/07/2024 and no charge wiIl be made.\n\nWant to l0wer the cost? Switch to annual bi1ling and pay\n€107.90 for the year - that works out at €8.99 a month,\n25% less than the new rate. To switch, Iog in, open\nAccount -> Package & billing, and pick Annual.\n\nAny questions, ring 0ur team on 091 555 0142\n(Mon-Fri, 09:00-17:30) or write to support@wavevaultcloud.example.\n\nKind regards,\n\nNiamh O'Dowd\nCustomer Care, Wavevault Cloud Ltd\nUnit 4, Oceanside Business Park, Galway H91 AX83\nRegistered in IreIand, no. 668412", "schema": {"title": "Subscription renewal notice", "type": "object", "properties": {"service_name": {"type": "string", "description": "Name of the subscribed service"}, "customer_name": {"type": ["string", "null"], "description": "Subscriber's name"}, "plan": {"type": ["string", "null"], "description": "Plan name as written"}, "renewal_date": {"type": "string", "format": "date", "description": "Date of the upcoming renewal"}, "renewal_price": {"type": "number", "description": "Price that will be charged at renewal (new price)"}, "previous_price": {"type": ["number", "null"], "description": "Price before the change, if mentioned"}, "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code"}, "billing_cycle": {"type": "string", "enum": ["monthly", "quarterly", "yearly"], "description": "Billing cycle of the renewal"}, "payment_card_last4": {"type": ["string", "null"], "description": "Last digits of the card on file as written"}, "cancel_by_date": {"type": ["string", "null"], "format": "date", "description": "Last day to cancel to avoid the charge"}}, "required": ["service_name", "customer_name", "plan", "renewal_date", "renewal_price", "previous_price", "currency", "billing_cycle", "payment_card_last4", "cancel_by_date"], "additionalProperties": false}, "answer": {"service_name": "Wavevault Cloud Storage", "customer_name": "Aoife Farrell", "plan": "Pro 2TB", "renewal_date": "2024-07-05", "renewal_price": 11.99, "previous_price": 9.99, "currency": "EUR", "billing_cycle": "monthly", "payment_card_last4": "4482", "cancel_by_date": "2024-07-04"}, "title": "Renewal date", "outputs": [{"label": "Base Qwen", "tokens": 128, "raw_completion": "```json\n{\n  \"service_name\": \"Wavevault Cloud Storage\",\n  \"customer_name\": \"Aoife Farrell\",\n  \"plan\": \"Pro 2TB\",\n  \"renewal_date\": \"2024-05-07\",\n  \"renewal_price\": 11.99,\n  \"previous_price\": 9.99,\n  \"currency\": \"EUR\",\n  \"billing_cycle\": \"monthly\",\n  \"payment_card_last4\": \"4482\",\n  \"cancel_by_date\": \"2024-04-07\"\n}\n```", "exact_match": false}, {"label": "Rank 8", "tokens": 93, "raw_completion": "{\"service_name\":\"Wavevault Cloud Storage\",\"customer_name\":\"Aoife Farrell\",\"plan\":\"Pro 2TB\",\"renewal_date\":\"2024-07-05\",\"renewal_price\":11.99,\"previous_price\":9.99,\"currency\":\"EUR\",\"billing_cycle\":\"monthly\",\"payment_card_last4\":\"4482\",\"cancel_by_date\":\"2024-07-04\"}", "exact_match": true}, {"label": "Rank 16", "tokens": 93, "raw_completion": "{\"service_name\":\"Wavevault Cloud Storage\",\"customer_name\":\"Aoife Farrell\",\"plan\":\"Pro 2TB\",\"renewal_date\":\"2024-07-05\",\"renewal_price\":11.99,\"previous_price\":9.99,\"currency\":\"EUR\",\"billing_cycle\":\"monthly\",\"payment_card_last4\":\"4482\",\"cancel_by_date\":\"2024-07-04\"}", "exact_match": true}]}}</script>
+<script>
+'use strict';
+const slides = [...document.querySelectorAll('main > .slide')];
+const previous = document.querySelector('#previous');
+const next = document.querySelector('#next');
+const jump = document.querySelector('#jump');
+const fullscreen = document.querySelector('#fullscreen');
+const inspector = document.querySelector('#inspector');
+const cases = JSON.parse(document.querySelector('#case-data').textContent);
+let current = 0;
+function show(index, focusHeading = false) {
+  current = Math.max(0, Math.min(index, slides.length - 1));
+  slides.forEach((slide, i) => { slide.hidden = i !== current; });
+  const slide = slides[current];
+  jump.value = slide.id;
+  previous.disabled = current === 0;
+  next.disabled = current === slides.length - 1;
+  document.querySelector('#counter').textContent = current + 1 + ' / ' + slides.length;
+  document.querySelector('#progress').style.width = ((current + 1) / slides.length * 100) + '%';
+  if (location.hash !== '#' + slide.id) history.replaceState(null, '', '#' + slide.id);
+  window.scrollTo(0, 0);
+  if (focusHeading) {
+    const heading = slide.querySelector('h1,h2');
+    heading.tabIndex = -1;
+    heading.focus({preventScroll:true});
+  }
+}
+function goToHash() { show(slides.findIndex(slide => '#' + slide.id === location.hash)); }
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+previous.addEventListener('click', () => show(current - 1));
+next.addEventListener('click', () => show(current + 1));
+jump.addEventListener('change', () => show(slides.findIndex(slide => slide.id === jump.value)));
+fullscreen.addEventListener('click', toggleFullscreen);
+window.addEventListener('hashchange', goToHash);
+document.addEventListener('keydown', function (event) {
+  if (inspector.open || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('select,input,textarea,a')) return;
+  let target;
+  switch(event.key) {
+    case 'ArrowRight': case 'PageDown': target = current + 1; break;
+    case 'ArrowLeft': case 'PageUp': target = current - 1; break;
+    case ' ': if (event.target.closest('button,summary')) return; target = current + (event.shiftKey ? -1 : 1); break;
+    case 'Home': target = 0; break;
+    case 'End': target = slides.length - 1; break;
+    case 'f': toggleFullscreen(); return;
+    default: return;
+  }
+  event.preventDefault();
+  show(target, true);
+});
+document.querySelectorAll('[data-case]').forEach(button => {
+  button.addEventListener('click', () => {
+    const id = button.dataset.case;
+    const item = cases[id];
+    document.querySelector('#case-title').textContent = item.title + ' · ' + id;
+    document.querySelector('#case-prompt').textContent = 'System\nReturn only JSON that conforms to the supplied schema.\n\nUser\n' + item.prompt;
+    document.querySelector('#case-schema').textContent = JSON.stringify(item.schema, null, 2);
+    document.querySelector('#case-answer').textContent = JSON.stringify(item.answer, null, 2);
+    inspector.querySelectorAll('details').forEach(details => { details.open = false; });
+    const outputs = document.querySelector('#case-completions');
+    outputs.replaceChildren();
+    for (const output of item.outputs) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const heading = document.createElement('h3');
+      heading.textContent = output.label;
+      const stats = document.createElement('p');
+      stats.textContent = output.tokens + ' tokens · ' + (output.exact_match ? 'exact match' : 'differed from reference');
+      const completion = document.createElement('pre');
+      completion.className = 'code output';
+      completion.textContent = output.raw_completion;
+      card.append(heading, stats, completion);
+      outputs.append(card);
+    }
+    inspector.showModal();
+  });
+});
+goToHash();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "train": [
+    "bank_transaction_alert"
+  ],
+  "validation": [],
+  "test": [
+    "course_enrollment_confirmation",
+    "pet_vaccination_record",
+    "real_estate_listing",
+    "subscription_renewal_notice",
+    "vehicle_accident_report"
+  ]
+}
