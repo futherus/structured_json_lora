@@ -1,0 +1,50 @@
+{
+  "dataset": "LiquidAI/structured-extraction",
+  "revision": "8e75ddc465f0785ff1030eb2e0aecfce695e3130",
+  "license": "Apache-2.0",
+  "language": "en",
+  "seed": 42,
+  "max_sequence_length": 896,
+  "source_counts": {
+    "train": {
+      "english": 3087,
+      "eligible": 1256,
+      "excluded_by_token_limit_or_chat_template": 1831
+    },
+    "test_unseen": {
+      "english": 149,
+      "eligible": 62,
+      "excluded_by_token_limit_or_chat_template": 87
+    }
+  },
+  "rows": {
+    "train": 96,
+    "validation": 12,
+    "test": 10
+  },
+  "family_assignments": {
+    "train": [
+      "gym_membership",
+      "hotel_reservation",
+      "job_application_email",
+      "job_posting",
+      "medical_appointment",
+      "prescription_label",
+      "restaurant_reservation",
+      "utility_bill"
+    ],
+    "validation": [
+      "lost_and_found_report",
+      "payslip",
+      "rental_listing",
+      "shipping_notification"
+    ],
+    "test": [
+      "course_enrollment_confirmation",
+      "pet_vaccination_record",
+      "real_estate_listing",
+      "subscription_renewal_notice",
+      "vehicle_accident_report"
+    ]
+  }
+}

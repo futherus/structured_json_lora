@@ -1,0 +1,116 @@
+{
+  "dataset": "LiquidAI/structured-extraction",
+  "revision": "8e75ddc465f0785ff1030eb2e0aecfce695e3130",
+  "license": "Apache-2.0",
+  "source_split": "train",
+  "source_counts": {
+    "all_languages": 6000,
+    "eligible": 6000
+  },
+  "fixed_test_source": "data/liquidai-matched/ordinary",
+  "family_assignments": {
+    "train": [
+      "bank_transaction_alert",
+      "car_rental_booking",
+      "car_service_report",
+      "contact_card",
+      "event_invitation",
+      "flight_booking",
+      "gym_membership",
+      "hotel_reservation",
+      "insurance_claim",
+      "invoice",
+      "it_incident_report",
+      "job_application_email",
+      "job_posting",
+      "medical_appointment",
+      "meeting_invite",
+      "parking_ticket",
+      "prescription_label",
+      "purchase_order",
+      "recipe",
+      "restaurant_reservation",
+      "return_request",
+      "school_notice",
+      "store_receipt",
+      "support_ticket",
+      "train_ticket",
+      "utility_bill"
+    ],
+    "validation": [
+      "lost_and_found_report",
+      "payslip",
+      "rental_listing",
+      "shipping_notification"
+    ],
+    "test": [
+      "course_enrollment_confirmation",
+      "pet_vaccination_record",
+      "real_estate_listing",
+      "subscription_renewal_notice",
+      "vehicle_accident_report"
+    ]
+  },
+  "splits": {
+    "train": {
+      "rows": 5179,
+      "languages": {
+        "ar": 214,
+        "en": 2630,
+        "es": 199,
+        "de": 198,
+        "ja": 203,
+        "it": 199,
+        "fr": 194,
+        "ko": 206,
+        "th": 115,
+        "zh": 200,
+        "pl": 179,
+        "vi": 124,
+        "hi": 107,
+        "id": 108,
+        "pt": 216,
+        "ru": 87
+      },
+      "max_sequence_tokens": 3990,
+      "rows_above_896_tokens": 3514
+    },
+    "validation": {
+      "rows": 821,
+      "languages": {
+        "en": 457,
+        "pl": 21,
+        "ar": 27,
+        "fr": 28,
+        "es": 29,
+        "ko": 35,
+        "de": 24,
+        "zh": 42,
+        "th": 13,
+        "id": 16,
+        "vi": 15,
+        "it": 22,
+        "ru": 12,
+        "pt": 25,
+        "ja": 39,
+        "hi": 16
+      },
+      "max_sequence_tokens": 2766,
+      "rows_above_896_tokens": 472
+    },
+    "test": {
+      "rows": 16,
+      "languages": {
+        "en": 16
+      },
+      "max_sequence_tokens": 887,
+      "rows_above_896_tokens": 0
+    }
+  },
+  "available_before_length_filter": {
+    "train": 5179,
+    "validation": 821,
+    "test": 16
+  },
+  "training_length_cutoff": null
+}

@@ -1,0 +1,115 @@
+{
+  "dataset": "LiquidAI/structured-extraction",
+  "revision": "8e75ddc465f0785ff1030eb2e0aecfce695e3130",
+  "license": "Apache-2.0",
+  "source_split": "train",
+  "source_counts": {
+    "all_languages": 6000,
+    "eligible": 6000
+  },
+  "available_before_length_filter": {
+    "train": 5179,
+    "validation": 821,
+    "test": 16
+  },
+  "training_length_cutoff": 1022,
+  "fixed_test_source": "data/liquidai-matched/ordinary",
+  "family_assignments": {
+    "train": [
+      "bank_transaction_alert",
+      "car_rental_booking",
+      "car_service_report",
+      "contact_card",
+      "event_invitation",
+      "flight_booking",
+      "gym_membership",
+      "hotel_reservation",
+      "insurance_claim",
+      "invoice",
+      "it_incident_report",
+      "job_application_email",
+      "job_posting",
+      "medical_appointment",
+      "meeting_invite",
+      "parking_ticket",
+      "prescription_label",
+      "purchase_order",
+      "recipe",
+      "restaurant_reservation",
+      "return_request",
+      "school_notice",
+      "store_receipt",
+      "support_ticket",
+      "train_ticket",
+      "utility_bill"
+    ],
+    "validation": [
+      "lost_and_found_report",
+      "payslip",
+      "rental_listing",
+      "shipping_notification"
+    ],
+    "test": [
+      "course_enrollment_confirmation",
+      "pet_vaccination_record",
+      "real_estate_listing",
+      "subscription_renewal_notice",
+      "vehicle_accident_report"
+    ]
+  },
+  "splits": {
+    "train": {
+      "rows": 2595,
+      "languages": {
+        "ar": 78,
+        "en": 1559,
+        "de": 72,
+        "ja": 128,
+        "it": 83,
+        "ko": 74,
+        "th": 61,
+        "fr": 86,
+        "zh": 126,
+        "vi": 47,
+        "id": 40,
+        "pl": 44,
+        "es": 68,
+        "pt": 92,
+        "ru": 29,
+        "hi": 8
+      },
+      "max_sequence_tokens": 1022,
+      "rows_above_896_tokens": 930
+    },
+    "validation": {
+      "rows": 494,
+      "languages": {
+        "pl": 9,
+        "en": 306,
+        "fr": 13,
+        "de": 8,
+        "zh": 35,
+        "th": 9,
+        "ko": 14,
+        "id": 11,
+        "ar": 13,
+        "it": 10,
+        "vi": 6,
+        "es": 14,
+        "ru": 5,
+        "pt": 16,
+        "ja": 25
+      },
+      "max_sequence_tokens": 1022,
+      "rows_above_896_tokens": 145
+    },
+    "test": {
+      "rows": 16,
+      "languages": {
+        "en": 16
+      },
+      "max_sequence_tokens": 887,
+      "rows_above_896_tokens": 0
+    }
+  }
+}

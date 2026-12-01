@@ -1,0 +1,25 @@
+{
+  "train": [
+    "gym_membership",
+    "hotel_reservation",
+    "job_application_email",
+    "job_posting",
+    "medical_appointment",
+    "prescription_label",
+    "restaurant_reservation",
+    "utility_bill"
+  ],
+  "validation": [
+    "lost_and_found_report",
+    "payslip",
+    "rental_listing",
+    "shipping_notification"
+  ],
+  "test": [
+    "course_enrollment_confirmation",
+    "pet_vaccination_record",
+    "real_estate_listing",
+    "subscription_renewal_notice",
+    "vehicle_accident_report"
+  ]
+}

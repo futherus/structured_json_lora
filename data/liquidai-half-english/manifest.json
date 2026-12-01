@@ -1,0 +1,87 @@
+{
+  "dataset": "LiquidAI/structured-extraction",
+  "revision": "8e75ddc465f0785ff1030eb2e0aecfce695e3130",
+  "license": "Apache-2.0",
+  "source_split": "train",
+  "source_counts": {
+    "english": 3087,
+    "eligible": 3087
+  },
+  "available_before_length_filter": {
+    "train": 2630,
+    "validation": 457,
+    "test": 16
+  },
+  "training_length_cutoff": 962,
+  "fixed_test_source": "data/liquidai-matched/ordinary",
+  "family_assignments": {
+    "train": [
+      "bank_transaction_alert",
+      "car_rental_booking",
+      "car_service_report",
+      "contact_card",
+      "event_invitation",
+      "flight_booking",
+      "gym_membership",
+      "hotel_reservation",
+      "insurance_claim",
+      "invoice",
+      "it_incident_report",
+      "job_application_email",
+      "job_posting",
+      "medical_appointment",
+      "meeting_invite",
+      "parking_ticket",
+      "prescription_label",
+      "purchase_order",
+      "recipe",
+      "restaurant_reservation",
+      "return_request",
+      "school_notice",
+      "store_receipt",
+      "support_ticket",
+      "train_ticket",
+      "utility_bill"
+    ],
+    "validation": [
+      "lost_and_found_report",
+      "payslip",
+      "rental_listing",
+      "shipping_notification"
+    ],
+    "test": [
+      "course_enrollment_confirmation",
+      "pet_vaccination_record",
+      "real_estate_listing",
+      "subscription_renewal_notice",
+      "vehicle_accident_report"
+    ]
+  },
+  "splits": {
+    "train": {
+      "rows": 1315,
+      "languages": {
+        "en": 1315
+      },
+      "max_sequence_tokens": 962,
+      "rows_above_896_tokens": 285
+    },
+    "validation": {
+      "rows": 274,
+      "languages": {
+        "en": 274
+      },
+      "max_sequence_tokens": 962,
+      "rows_above_896_tokens": 48
+    },
+    "test": {
+      "rows": 16,
+      "languages": {
+        "en": 16
+      },
+      "max_sequence_tokens": 887,
+      "rows_above_896_tokens": 0
+    }
+  },
+  "language": "en"
+}

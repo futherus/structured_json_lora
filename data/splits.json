@@ -1,0 +1,13 @@
+{
+  "train": [
+    "purchase_order",
+    "event_booking",
+    "support_ticket"
+  ],
+  "validation": [
+    "maintenance_visit"
+  ],
+  "test": [
+    "inventory_audit"
+  ]
+}

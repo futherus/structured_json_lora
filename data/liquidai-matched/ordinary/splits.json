@@ -1,0 +1,33 @@
+{
+  "train": [
+    "bank_transaction_alert",
+    "contact_card",
+    "gym_membership",
+    "hotel_reservation",
+    "insurance_claim",
+    "it_incident_report",
+    "job_application_email",
+    "job_posting",
+    "medical_appointment",
+    "meeting_invite",
+    "parking_ticket",
+    "restaurant_reservation",
+    "return_request",
+    "school_notice",
+    "store_receipt",
+    "train_ticket"
+  ],
+  "validation": [
+    "lost_and_found_report",
+    "payslip",
+    "rental_listing",
+    "shipping_notification"
+  ],
+  "test": [
+    "course_enrollment_confirmation",
+    "pet_vaccination_record",
+    "real_estate_listing",
+    "subscription_renewal_notice",
+    "vehicle_accident_report"
+  ]
+}

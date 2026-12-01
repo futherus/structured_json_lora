@@ -1,0 +1,8 @@
+.venv/
+.venv-training/
+.cache/
+.ipynb_checkpoints/
+__pycache__/
+*.egg-info/
+qwen25-results/
+runs/
