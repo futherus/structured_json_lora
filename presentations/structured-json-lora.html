@@ -215,9 +215,9 @@ JSON Schema:
   <div class="grid three">
     <article class="card"><div class="stat">1,315</div><p>training rows · 26 families</p></article>
     <article class="card"><div class="stat">274</div><p>validation rows · 4 families</p></article>
-    <article class="card"><div class="stat">16</div><p>fixed test cases · 5 unseen families</p></article>
+    <article class="card"><div class="stat">140</div><p>test cases · 5 unseen families</p></article>
   </div>
-  <p class="meta">We kept the shortest half of 2,630 eligible training rows at a 962-token cutoff. Test includes 10 natural examples and 6 challenge variants.</p>
+  <p class="meta">Training uses the shortest half of 2,630 eligible rows at a 962-token cutoff. Evaluation combines 16 original cases, including six challenge variants, with 124 fresh documents.</p>
   <p class="meta"><a href="https://huggingface.co/datasets/LiquidAI/structured-extraction">LiquidAI</a><a href="https://github.com/guidance-ai/jsonschemabench">JSONSchemaBench</a><a href="https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k">xLAM</a></p>
 </section>
 
@@ -252,28 +252,27 @@ JSON Schema:
 
 <section class="slide" id="lora" aria-labelledby="lora-title">
   <p class="kicker">With LoRA</p>
-  <h2 id="lora-title">Exact match rose from 5/16 to 13/16</h2>
-  <p class="lead">Same prompts, FP16 backbone, greedy decoding, and 192-token cap across all three runs.</p>
+  <h2 id="lora-title">Exact match rose from 38/140 to 88/140</h2>
+  <p class="lead">All four models used the same prompts and FP16 greedy decoding within each test set.</p>
   <div class="grid result-grid">
     <article class="card table-wrap">
       <table>
-        <thead><tr><th>Metric</th><th class="numeric">Base</th><th class="numeric">Rank 8</th><th class="numeric">Rank 16</th></tr></thead>
+        <thead><tr><th>Metric</th><th class="numeric">Base</th><th class="numeric">Rank 8</th><th class="numeric">Rank 16</th><th class="numeric">Rank 32</th></tr></thead>
         <tbody>
-          <tr><th>Valid JSON</th><td class="numeric">15/16</td><td class="numeric">15/16</td><td class="numeric"><strong>16/16</strong></td></tr>
-          <tr><th>Schema compliance</th><td class="numeric">12/16</td><td class="numeric">14/16</td><td class="numeric"><strong>15/16</strong></td></tr>
-          <tr><th>Exact match</th><td class="numeric">5/16</td><td class="numeric">11/16</td><td class="numeric"><strong>13/16</strong></td></tr>
-          <tr><th>Challenge field correct</th><td class="numeric">6/6</td><td class="numeric">4/6</td><td class="numeric"><strong>6/6</strong></td></tr>
+          <tr><th>Valid JSON</th><td class="numeric">139/140</td><td class="numeric">139/140</td><td class="numeric"><strong>140/140</strong></td><td class="numeric"><strong>140/140</strong></td></tr>
+          <tr><th>Schema compliance</th><td class="numeric">105/140</td><td class="numeric">130/140</td><td class="numeric">129/140</td><td class="numeric"><strong>135/140</strong></td></tr>
+          <tr><th>Exact match</th><td class="numeric">38/140</td><td class="numeric">82/140</td><td class="numeric"><strong>88/140</strong></td><td class="numeric">85/140</td></tr>
         </tbody>
       </table>
     </article>
     <article class="card">
-      <h3>What changed on individual cases</h3>
-      <p>Rank 16 completed the vaccination record in <strong>184 tokens</strong> and restored <code>null</code> for the withdrawn customer. Those were its two exact-match gains over rank 8. <button class="case-button" type="button" data-case="ext-06698-missing">Inspect withdrawn value</button></p>
-      <p>Both adapters changed the case of one property address, causing an exact-match error. <button class="case-button" type="button" data-case="ext-06658">Inspect the address case</button></p>
-      <p>Rank 16 used cosine decay. We selected step 1,052 by generated-answer validation. Rank 8 used a constant learning rate and its final adapter.</p>
+      <h3>Examples from the original 16 cases</h3>
+      <p>Rank 16 completed the vaccination record in <strong>184 tokens</strong> and restored <code>null</code> for the withdrawn customer. <button class="case-button" type="button" data-case="ext-06698-missing">Inspect withdrawn value</button></p>
+      <p>Ranks 8 and 16 changed the case of one property address, causing an exact-match error. <button class="case-button" type="button" data-case="ext-06658">Inspect the address case</button></p>
+      <p>Rank 8 used its final adapter. Validation selected step 1,052 for rank 16 and step 789 for rank 32.</p>
     </article>
   </div>
-  <p class="meta">Scores use normalized completions. This small comparison measures the combined effects of rank, learning-rate schedule, and checkpoint selection.</p>
+  <p class="meta">Counts pool the 16 original cases (192-token cap) and 124 fresh cases (384-token cap). Scores use normalized completions.</p>
 </section>
 
 <section class="slide" id="jsonschemabench" aria-labelledby="jsonschemabench-title">
